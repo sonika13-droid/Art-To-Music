@@ -626,7 +626,7 @@
   </dialog>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.0.4/Tone.js"></script>
+<script src="vendor/tone-15.0.4.js"></script>
 <script>
 (function(){
   'use strict';
@@ -694,12 +694,7 @@
   let replayStrokes = [];
 
   let audioReady = false;
-  const lastTriggerTimes = {
-    bass: 0,
-    keys: 0,
-    lead: 0,
-    perc: 0
-  };
+  const lastTriggerTimes = {};
   const speedMapping = {
     slow: 'bass',
     medium: 'keys',
@@ -770,9 +765,8 @@
         color: '--amber',
         synth: bassSynth,
         panner: bassPanner,
-        timeKey: 'bass',
-        throttle: 200,
-        duration: '4n',
+        throttle: 0.18,
+        duration: 0.16,
         velCoeff: 1.0
       },
       keys: {
@@ -782,9 +776,8 @@
         color: '--cyan',
         synth: keysSynth,
         panner: keysPanner,
-        timeKey: 'keys',
-        throttle: 150,
-        duration: '8n',
+        throttle: 0.15,
+        duration: 0.19,
         velCoeff: 0.85
       },
       lead: {
@@ -794,9 +787,8 @@
         color: '--magenta',
         synth: leadSynth,
         panner: leadPanner,
-        timeKey: 'lead',
-        throttle: 120,
-        duration: '16n',
+        throttle: 0.12,
+        duration: 0.11,
         velCoeff: 1.0
       }
     };
@@ -845,18 +837,19 @@
       kickSynth, kickPanner, snareSynth, snarePanner, hihatSynth, hihatPanner;
 
   function buildAudioGraph(){
-    masterVol = new Tone.Volume(isMuted ? -Infinity : percentToDb(masterVolPercent)).toDestination();
+    masterVol = new Tone.Gain(masterGain()).toDestination();
     limiter = new Tone.Limiter(-1).connect(masterVol);
 
-    // --- BASS: MonoSynth, deep lowpass, sustained ---
+    // Give overlapping bass notes independent envelopes.
     bassPanner = new Tone.Panner(0).connect(limiter);
-    bassSynth = new Tone.MonoSynth({
+    bassSynth = new Tone.PolySynth(Tone.MonoSynth, {
       oscillator: { type: 'sawtooth' },
       filter: { type: 'lowpass', rolloff: -24, Q: 1.6 },
-      filterEnvelope: { attack: 0.06, decay: 0.35, sustain: 0.5, release: 1.4, baseFrequency: 90, octaves: 3.2 },
-      envelope: { attack: 0.04, decay: 0.3, sustain: 0.65, release: 1.6 }
+      filterEnvelope: { attack: 0.035, decay: 0.18, sustain: 0.45, release: 0.22, baseFrequency: 90, octaves: 3.2 },
+      envelope: { attack: 0.025, decay: 0.15, sustain: 0.4, release: 0.22 }
     }).connect(bassPanner);
-    bassSynth.volume.value = -8;
+    bassSynth.volume.value = -13;
+    bassSynth.maxPolyphony = 8;
 
     // --- KEYS: FM PolySynth, warm piano-ish ---
     keysPanner = new Tone.Panner(0).connect(limiter);
@@ -869,7 +862,7 @@
       modulationEnvelope: { attack: 0.08, decay: 0.2, sustain: 0.15, release: 0.3 }
     }).connect(keysPanner);
     keysSynth.volume.value = -16;
-    keysSynth.maxPolyphony = 64;
+    keysSynth.maxPolyphony = 24;
 
     // --- LEAD: smooth pluck/triangle with chorus ---
     leadPanner = new Tone.Panner(0).connect(limiter);
@@ -879,53 +872,47 @@
       envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.2 }
     }).connect(leadChorus);
     leadSynth.volume.value = -20;
-    leadSynth.maxPolyphony = 64;
+    leadSynth.maxPolyphony = 8;
 
     // --- PERCUSSION: kick / snare / hihat ---
     kickPanner = new Tone.Panner(0).connect(limiter);
     kickSynth = new Tone.MembraneSynth({
       pitchDecay: 0.045, octaves: 4,
-      envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 0.4 }
+      envelope: { attack: 0.006, decay: 0.22, sustain: 0, release: 0.07 }
     }).connect(kickPanner);
     kickSynth.volume.value = -8;
 
     snarePanner = new Tone.Panner(0).connect(limiter);
     snareSynth = new Tone.Synth({
       oscillator: { type: 'triangle' },
-      envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 }
+      envelope: { attack: 0.005, decay: 0.11, sustain: 0, release: 0.06 }
     }).connect(snarePanner);
     snareSynth.volume.value = -12;
 
     hihatPanner = new Tone.Panner(0).connect(limiter);
     hihatSynth = new Tone.MetalSynth({
-      envelope: { attack: 0.001, decay: 0.06, release: 0.06 }
+      envelope: { attack: 0.004, decay: 0.055, release: 0.035 }
     }).connect(hihatPanner);
     hihatSynth.volume.value = -18;
   }
 
-  function percentToDb(pct){
-    if (pct <= 0) return -Infinity;
-    return Tone.gainToDb(pct / 100);
+  function masterGain() {
+    return isMuted ? 0 : masterVolPercent / 100;
   }
 
   let audioStart;
-  function ensureAudioStarted() {
+  async function ensureAudioStarted() {
+    if (audioReady && Tone.getContext().state === 'running') return true;
     if (!audioStart) {
       audioStart = (async () => {
-        try {
-          await Tone.start();
+        await Tone.start();
+        if (Tone.getContext().state !== 'running') return false;
+        if (!audioReady) {
           buildAudioGraph();
           audioReady = true;
-          document.getElementById('startOverlay').hidden = true;
-        } catch {
-          const message = document.getElementById('audioStatus');
-          message.hidden = false;
-          message.textContent = 'Audio could not start. Drawing is available in silent mode.';
-          document.getElementById('startBtn').textContent = 'Draw silently';
-          return false;
         }
         return true;
-      })();
+      })().catch(() => false).finally(() => { audioStart = null; });
     }
     return audioStart;
   }
@@ -974,49 +961,42 @@
     }, 1600);
   }
 
+  function allowTrigger(voice, time, interval) {
+    if (time - (lastTriggerTimes[voice] ?? -Infinity) < interval) return false;
+    lastTriggerTimes[voice] = time;
+    return true;
+  }
+
   function triggerAudio(x, y, speed, isTap, voice, scale = currentScaleName){
-    if (!audioReady) return false;
-    const yProp = 1 - Math.max(0, Math.min(1, y / ch)); // 1 = top
+    if (!audioReady || Tone.getContext().state !== 'running') return false;
+    const yProp = 1 - Math.max(0, Math.min(1, y / ch));
     const pan = pxToPan(x);
-    const now = performance.now();
+    const time = Tone.now();
 
     if (isTap) {
-      // PERCUSSION - split by vertical zone
       if (yProp > 0.66) {
-        hihatPanner.pan.rampTo(pan, 0.02);
-        hihatSynth.triggerAttackRelease('8n');
-        flashChannel('perc');
+        if (!allowTrigger('hihat', time, 0.065)) return false;
+        hihatPanner.pan.rampTo(pan, 0.03);
+        hihatSynth.triggerAttackRelease(0.045, time, 0.7);
         updateIndicator('🥁', 'Percussion · Hi-hat', '—');
       } else if (yProp > 0.33) {
-        snarePanner.pan.rampTo(pan, 0.02);
-        snareSynth.triggerAttackRelease('G3', '8n');
-        flashChannel('perc');
+        if (!allowTrigger('snare', time, 0.09)) return false;
+        snarePanner.pan.rampTo(pan, 0.035);
+        snareSynth.triggerAttackRelease('G3', 0.07, time, 0.75);
         updateIndicator('🥁', 'Percussion · Snare', '—');
       } else {
-        kickPanner.pan.rampTo(pan, 0.02);
-        kickSynth.triggerAttackRelease('C1', '8n');
-        flashChannel('perc');
+        if (!allowTrigger('kick', time, 0.12)) return false;
+        kickPanner.pan.rampTo(pan, 0.04);
+        kickSynth.triggerAttackRelease('C1', 0.12, time, 0.8);
         updateIndicator('🥁', 'Percussion · Kick', 'C1');
       }
+      flashChannel('perc');
       spawnRipple(x, y, getCssVar('--lime'));
       return true;
     }
 
-    // Determine speed tier
-    let tier = 'slow';
-    if (speed >= 1.8) {
-      tier = 'fast';
-    } else if (speed >= 0.5) {
-      tier = 'medium';
-    }
-
-    const instrKey = voice || speedMapping[tier];
-    const inst = getInstrumentConfig(instrKey);
-    if (!inst) return false;
-
-    // Check throttle
-    if (now - lastTriggerTimes[inst.timeKey] < inst.throttle) return false;
-    lastTriggerTimes[inst.timeKey] = now;
+    const inst = getInstrumentConfig(voice);
+    if (!inst || !allowTrigger(voice, time, inst.throttle)) return false;
 
     const vel = velocityFromSpeed(speed) * inst.velCoeff;
     const note = noteForInstrument(inst.key, yProp, scale);
@@ -1031,9 +1011,9 @@
       if (degree >= 0) {
         chordNotes.push(midiToNoteName(chordScale[degree + 2]), midiToNoteName(chordScale[degree + 4]));
       }
-      inst.synth.triggerAttackRelease(chordNotes, inst.duration, undefined, vel);
+      inst.synth.triggerAttackRelease(chordNotes, inst.duration, time, vel);
     } else {
-      inst.synth.triggerAttackRelease(note, inst.duration, undefined, vel);
+      inst.synth.triggerAttackRelease(note, inst.duration, time, vel);
     }
 
     flashChannel(inst.key);
@@ -1134,7 +1114,8 @@
       lastPoint: { x, y, time: t },
       lastMidPoint: { x, y },
       lastTriggerPoint: { x, y },
-      speedSamples: [],
+      speed: 0,
+      tier: null,
       movedSinceDown: false,
       context: replay ? replayCtx : dctx
     };
@@ -1249,22 +1230,25 @@
     drawSegment(ptr.lastPoint, ptr.lastMidPoint, newMid, stroke.tool, stroke.color, stroke.size, stroke.brushStyle, ptr.context, hue);
     stroke.points.push({ x, y, hue });
 
-    // ---- speed calc (EMA-ish moving window) ----
     const dt = Math.max(1, t - ptr.lastPoint.time);
-    const instSpeed = dist / dt; // px/ms
-    ptr.speedSamples.push(instSpeed);
-    if (ptr.speedSamples.length > 5) ptr.speedSamples.shift();
-    const avgSpeed = ptr.speedSamples.reduce((a,b)=>a+b,0) / ptr.speedSamples.length;
+    const sample = Math.min(5, dist / dt);
+    const blend = 1 - Math.exp(-dt / 65);
+    ptr.speed = ptr.tier === null ? sample : ptr.speed + (sample - ptr.speed) * blend;
+
+    // Hysteresis keeps tiny speed changes from flipping instruments.
+    const fastThreshold = ptr.tier === 'fast' ? 1.55 : 1.8;
+    const slowThreshold = ptr.tier === 'slow' ? 0.58 : 0.5;
+    ptr.tier = ptr.speed >= fastThreshold ? 'fast' : ptr.speed < slowThreshold ? 'slow' : 'medium';
 
     spawnTrail(x, y, ptr.currentStroke.tool === 'eraser' ? '#888888' : ptr.currentStroke.color);
 
     // ---- distance-based note triggering ----
     const tdx = x - ptr.lastTriggerPoint.x, tdy = y - ptr.lastTriggerPoint.y;
     const triggerDist = Math.sqrt(tdx*tdx + tdy*tdy);
-    const dynamicThreshold = 20 + Math.min(15, avgSpeed * 3); // 20-35px range
+    const dynamicThreshold = 20 + Math.min(15, ptr.speed * 3); // 20-35px range
 
     if (ptr.currentStroke.tool === 'pen' && triggerDist >= dynamicThreshold) {
-      const triggered = triggerAudio(x, y, avgSpeed, false, voice, scale);
+      const triggered = triggerAudio(x, y, ptr.speed, false, voice || speedMapping[ptr.tier], scale);
       if (triggered) {
         ptr.lastTriggerPoint = { x, y };
       }
@@ -1334,6 +1318,7 @@
   =================================================================== */
   fxCanvas.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
+    if (audioReady && Tone.getContext().state !== 'running') void ensureAudioStarted();
     fxCanvas.setPointerCapture(event.pointerId);
     const { x, y } = pointerPos(event);
     beginStroke(x, y, event.timeStamp, event.pointerId);
@@ -1352,7 +1337,15 @@
   fxCanvas.addEventListener('lostpointercapture', finishPointer);
 
   document.getElementById('startBtn').addEventListener('click', async () => {
-    await ensureAudioStarted();
+    const start = document.getElementById('startBtn');
+    const message = document.getElementById('audioStatus');
+    if (start.dataset.silent !== 'true' && !await ensureAudioStarted()) {
+      message.hidden = false;
+      message.textContent = 'Audio could not start. You can still draw silently.';
+      start.textContent = 'Draw silently';
+      start.dataset.silent = 'true';
+      return;
+    }
     document.getElementById('startOverlay').hidden = true;
   });
 
@@ -1572,7 +1565,7 @@
   volSlider.addEventListener('input', () => {
     masterVolPercent = parseInt(volSlider.value, 10);
     document.getElementById('volVal').textContent = masterVolPercent + '%';
-    if (audioReady && !isMuted) masterVol.volume.value = percentToDb(masterVolPercent);
+    if (audioReady) masterVol.gain.rampTo(masterGain(), 0.045);
   });
 
   const muteToggle = document.getElementById('muteToggle');
@@ -1582,7 +1575,7 @@
     muteToggle.setAttribute('aria-pressed', String(isMuted));
     document.getElementById('muteLabel').textContent = isMuted ? '🔇 Sound Off' : '🔊 Sound On';
     document.getElementById('muteState').textContent = isMuted ? 'MUTED' : '—';
-    if (audioReady) masterVol.volume.value = isMuted ? -Infinity : percentToDb(masterVolPercent);
+    if (audioReady) masterVol.gain.rampTo(masterGain(), 0.045);
   });
 
   /* ===================================================================
@@ -1634,9 +1627,13 @@
     recStatus.textContent = savedRecording.length ? (duration / 1000).toFixed(1) + ' s take' : 'No recording yet';
   }
 
-  playBtn.addEventListener('click', () => {
-    if (isPlaying) stopPlayback();
-    else if (savedRecording.length) playback(savedRecording, duration);
+  playBtn.addEventListener('click', async () => {
+    if (isPlaying) {
+      stopPlayback();
+    } else if (savedRecording.length) {
+      await ensureAudioStarted();
+      if (!isPlaying && !isRecording) playback(savedRecording, duration);
+    }
   });
 
   function clearReplay() {
@@ -1667,7 +1664,7 @@
     playBtn.disabled = false;
     playBtn.textContent = '■ Stop';
     recStatus.textContent = demo ? demo.name : 'Playing take';
-    setSessionStatus(demo ? 'Demo' : 'Playback', true);
+    setSessionStatus(demo ? (masterGain() ? 'Demo' : 'Demo · sound off') : 'Playback', true);
     let cursor = 0;
     let start = performance.now();
     function frame(now) {
@@ -1800,10 +1797,18 @@
     grid.append(button);
     paintDemoPreview(preview, demo);
     button.addEventListener('click', async () => {
+      const ready = ensureAudioStarted();
       library.close();
-      await ensureAudioStarted();
-      document.getElementById('startOverlay').hidden = true;
+      const overlay = document.getElementById('startOverlay');
+      if (!await ready) {
+        const message = overlay.hidden ? recStatus : document.getElementById('audioStatus');
+        message.hidden = false;
+        message.textContent = 'Audio could not start. Choose a demo again to retry.';
+        return;
+      }
       if (isRecording) return;
+      overlay.hidden = true;
+      if (isMuted) muteToggle.click();
       const { events, length } = demoPerformance(demo);
       playback(events, length, demo);
     });

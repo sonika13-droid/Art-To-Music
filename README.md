@@ -10,7 +10,7 @@ Serve the repository from a local web server. For example, with Python installed
 python -m http.server 8000
 ```
 
-Open http://localhost:8000 and choose **Start drawing** or **Browse demos**. Audio uses Tone.js 15.0.4 from a CDN and starts after a click or tap. If audio cannot load, you can still draw in silent mode.
+Open http://localhost:8000 and choose **Start drawing** or **Browse demos**. Audio uses the included Tone.js 15.0.4 build and starts after a click or tap. If audio cannot load, you can still draw in silent mode.
 
 ## Demos
 
