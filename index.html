@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Stroke &amp; Circuit — Sonic Canvas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -123,7 +123,7 @@
     flex-direction: column;
     gap: 16px;
   }
-  #controls { width: 216px; border-right: 1px solid var(--border); }
+  #controls { width: 216px; }
   #band-panel { width: 216px; border-left: 1px solid var(--border); }
 
   .section-label {
@@ -265,20 +265,6 @@
     color: var(--text);
   }
   #startOverlay p { color: var(--text-dim); font-size: 12.5px; max-width: 340px; margin: 0; line-height: 1.6; }
-  #startOverlay .pulse-btn {
-    padding: 12px 28px; border-radius: 24px;
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
-    font-family: var(--font-display);
-    letter-spacing: 1px;
-    font-size: 13px;
-    animation: pulseGlow 1.8s ease-in-out infinite;
-  }
-  @keyframes pulseGlow {
-    0%,100% { box-shadow: 0 0 6px rgba(77,252,255,0.25); }
-    50% { box-shadow: 0 0 22px rgba(77,252,255,0.55); }
-  }
-
   /* Note indicator ribbon floating over canvas */
   #noteIndicator {
     position: absolute;
@@ -375,17 +361,69 @@
     #controls, #band-panel {
       width: 100%; height: auto;
       flex-direction: row; flex-wrap: wrap;
-      border: none;
-      border-bottom: 1px solid var(--border);
       padding: 10px 12px;
       gap: 10px;
-      max-height: 30vh;
     }
-    #band-panel { border-bottom: none; border-top: 1px solid var(--border); }
     .panel > div { flex: 1 1 150px; }
     #canvas-wrap { flex: 1 1 auto; min-height: 40vh; }
     .brand .tagline { display: none; }
     .status-readout { min-width: 0; font-size: 10px; padding: 5px 10px;}
+  }
+  :root {
+    --bg: #100e17; --bg-grid: #100e17; --panel: #17141f; --panel-2: #201b2a;
+    --border: #352d43; --border-soft: #2a2335; --text: #f4ebff;
+    --text-dim: #bab0c8; --text-dimmer: #9b90ae; --cyan: #c8a9ff;
+    --magenta: #ff80b9; --amber: #ffc68f; --lime: #dbf799;
+  }
+  body { background-image: none; }
+  #app { width: 100%; height: 100dvh; }
+  header { background: var(--bg); padding: 17px 24px; }
+  .brand { align-items: center; gap: 18px; }
+  .brand h1 { color: var(--text); background: none; font-size: 25px; letter-spacing: -1.4px; }
+  .brand h1 span { color: var(--cyan); padding: 0 3px; }
+  .status-readout { min-width: 0; }
+  main { gap: 12px; padding: 12px; }
+  .panel, #canvas-wrap { border: 1px solid var(--border); border-radius: 15px; }
+  .panel { padding: 16px 13px; }
+  .section-label { color: #e5d8f7; }
+  #canvas-wrap {
+    isolation: isolate;
+    background-color: #100c18;
+    background-image: radial-gradient(circle, #9d7cc830 1px, transparent 1.5px);
+    background-size: 23px 23px;
+  }
+  #replayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #noteIndicator { top: 15px; left: 15px; transform: none; }
+  .stage-actions { position: absolute; top: 15px; right: 15px; z-index: 11; }
+  .canvas-axis { position: absolute; right: 16px; color: var(--text-dimmer); font-size: 10px; pointer-events: none; z-index: 9; }
+  .axis-high { top: 62px; }
+  .axis-low { bottom: 14px; }
+  #startOverlay[hidden] { display: none; }
+  #startOverlay {
+    cursor: auto; background: radial-gradient(ellipse at 50% 40%, #28173c 0%, #140e20 65%, #100c18 100%);
+    gap: 12px; padding: 24px; overflow: auto;
+  }
+  #startOverlay h2 { font-size: clamp(43px, 6.3vw, 104px); line-height: .91; letter-spacing: -.085em; }
+  #startOverlay h2 span { color: var(--cyan); }
+  #coverArt { width: min(100%, 520px); height: min(28%, 185px); object-fit: contain; }
+  #startOverlay p { max-width: 320px; }
+  .intro-actions { display: flex; gap: 8px; align-items: stretch; margin-top: 5px; }
+  .primary { border: 1px solid transparent; border-radius: 8px; background: var(--cyan); color: #211432; padding: 11px 16px; font: 700 14px var(--font-display); cursor: pointer; }
+  .primary:hover { background: #dfcaff; }
+  .loop-toggle { display: flex; align-items: center; gap: 7px; margin: 10px 0 6px; font-size: 11px; }
+  #playProgress { display: block; width: 100%; height: 5px; accent-color: var(--cyan); }
+  .mute-toggle { width: 100%; font-family: inherit; }
+  @media (max-width: 860px) {
+    html, body { overflow: auto; }
+    #app { height: auto; min-height: 100dvh; }
+    header { padding: 12px; }
+    main { display: grid; gap: 8px; padding: 8px; }
+    #canvas-wrap { grid-row: 1; height: max(430px, 60dvh); }
+    #controls, #band-panel { max-height: none; width: 100%; }
+    #startOverlay h2 { font-size: clamp(48px, 12vw, 80px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
@@ -395,12 +433,12 @@
 
   <header>
     <div class="brand">
-      <h1>STROKE &amp; CIRCUIT</h1>
-      <span class="tagline">Sonic Canvas · Virtual Band</span>
+      <h1>Stroke<span>&amp;</span>Circuit</h1>
+      <span class="tagline">Sonic canvas</span>
     </div>
-    <div class="status-readout" id="statusReadout">
+    <div class="status-readout" id="statusReadout" role="status">
       <span class="dot" id="statusDot"></span>
-      <span id="statusText">idle</span>
+      <span id="statusText">Ready</span>
     </div>
   </header>
 
@@ -414,6 +452,7 @@
           <button class="tool-btn active" id="tool-pen" data-tool="pen" title="Pen / Brush">✏️ Pen</button>
           <button class="tool-btn" id="tool-eraser" data-tool="eraser" title="Eraser">🧽 Erase</button>
           <button class="tool-btn" id="tool-undo" title="Undo last stroke">↩ Undo</button>
+          <button class="tool-btn" id="tool-redo" title="Redo last change">↪ Redo</button>
           <button class="tool-btn danger-hover" id="tool-clear" title="Clear canvas">🗑 Clear</button>
         </div>
       </div>
@@ -425,7 +464,7 @@
           <canvas id="colorWheel" width="130" height="130" style="cursor:crosshair; border-radius:50%; background:#12151f;"></canvas>
         </div>
         <div class="color-input-row">
-          <input type="color" id="colorInput" value="#4dfcff" />
+          <input type="color" id="colorInput" aria-label="Custom brush color" value="#4dfcff" />
           <span class="hex-label" id="hexLabel">#4DFCFF</span>
         </div>
       </div>
@@ -434,9 +473,9 @@
         <div class="section-label">Brush</div>
         <div class="slider-row" style="gap:8px;">
           <div class="label-line"><span>Size</span><span class="val" id="sizeVal">6px</span></div>
-          <input type="range" id="sizeSlider" min="2" max="40" value="6" style="margin-bottom:8px;" />
+          <input type="range" id="sizeSlider" aria-label="Brush size" min="2" max="40" value="6" style="margin-bottom:8px;" />
           <div class="label-line"><span>Style</span></div>
-          <select id="brushStyleSelect">
+          <select id="brushStyleSelect" aria-label="Brush style">
             <option value="solid" selected>✏️ Solid Pen</option>
             <option value="glow">✨ Neon Glow</option>
             <option value="ribbon">🎀 Double Ribbon</option>
@@ -448,7 +487,7 @@
 
       <div>
         <div class="section-label">Scale</div>
-        <select id="scaleSelect">
+        <select id="scaleSelect" aria-label="Scale">
           <option value="pentatonic" selected>Pentatonic (Default)</option>
           <option value="major">Major (Bright)</option>
           <option value="minor">Natural Minor (Melancholic)</option>
@@ -460,7 +499,7 @@
         <div style="display:flex; flex-direction:column; gap:6px;">
           <div class="slider-row" style="gap:2px;">
             <div class="label-line"><span>Slow (&lt; 0.5 px/ms)</span></div>
-            <select id="slowSelect">
+            <select id="slowSelect" aria-label="Slow strokes">
               <option value="bass" selected>🎸 Bass</option>
               <option value="keys">🎹 Keys</option>
               <option value="lead">✨ Lead</option>
@@ -468,7 +507,7 @@
           </div>
           <div class="slider-row" style="gap:2px;">
             <div class="label-line"><span>Medium (0.5–1.8 px/ms)</span></div>
-            <select id="mediumSelect">
+            <select id="mediumSelect" aria-label="Medium strokes">
               <option value="bass">🎸 Bass</option>
               <option value="keys" selected>🎹 Keys</option>
               <option value="lead">✨ Lead</option>
@@ -476,7 +515,7 @@
           </div>
           <div class="slider-row" style="gap:2px;">
             <div class="label-line"><span>Fast (&gt; 1.8 px/ms)</span></div>
-            <select id="fastSelect">
+            <select id="fastSelect" aria-label="Fast strokes">
               <option value="bass">🎸 Bass</option>
               <option value="keys">🎹 Keys</option>
               <option value="lead" selected>✨ Lead</option>
@@ -491,8 +530,12 @@
     <!-- CENTER: CANVAS -->
     <div id="canvas-wrap">
       <canvas id="drawCanvas"></canvas>
-      <canvas id="fxCanvas"></canvas>
+      <canvas id="replayCanvas" aria-hidden="true"></canvas>
+      <canvas id="fxCanvas" aria-label="Musical drawing canvas"></canvas>
 
+      <div class="canvas-axis axis-high" aria-hidden="true">HIGH</div>
+      <div class="canvas-axis axis-low" aria-hidden="true">LOW</div>
+      <div class="stage-actions"><button class="tool-btn" id="exportBtn">Export PNG</button></div>
       <div id="noteIndicator">
         <span class="instr-icon" id="instrIcon">🎼</span>
         <span id="instrName">—</span>
@@ -500,9 +543,14 @@
       </div>
 
       <div id="startOverlay">
-        <h2>Tap / Click to wake the band</h2>
-        <p>Your browser needs a gesture to start audio. Draw anywhere on the canvas afterward — speed and position drive four virtual musicians in real time.</p>
-        <div class="pulse-btn">▶ START AUDIO</div>
+        <canvas id="coverArt" width="840" height="340" aria-hidden="true"></canvas>
+        <h2>Draw what<br/>you hear<span>.</span></h2>
+        <p>Drag to play the band. Tap to add percussion.</p>
+        <div class="intro-actions">
+          <button class="primary" id="startBtn">Start drawing</button>
+          <button class="tool-btn" id="demoBtn">▶ Play demo</button>
+        </div>
+        <p id="audioStatus" role="status" hidden></p>
       </div>
     </div>
 
@@ -538,21 +586,23 @@
         <div class="section-label">Master</div>
         <div class="slider-row">
           <div class="label-line"><span>Volume</span><span class="val" id="volVal">80%</span></div>
-          <input type="range" id="volSlider" min="0" max="100" value="80" />
+          <input type="range" id="volSlider" aria-label="Master volume" min="0" max="100" value="80" />
         </div>
-        <div class="mute-toggle" id="muteToggle" style="margin-top:8px;">
+        <button type="button" aria-pressed="false" class="mute-toggle" id="muteToggle" style="margin-top:8px;">
           <span id="muteLabel">🔊 Sound On</span>
           <span id="muteState">—</span>
-        </div>
+        </button>
       </div>
 
       <div>
-        <div class="section-label">Record</div>
+        <div class="section-label">Session</div>
         <div class="rec-controls">
           <button class="tool-btn" id="recordBtn" style="flex:1;">● Record</button>
           <button class="tool-btn" id="playBtn" style="flex:1;" disabled>▶ Play</button>
         </div>
-        <footer class="hint" id="recStatus">No recording yet</footer>
+        <label class="loop-toggle"><input id="loopToggle" type="checkbox" /> Loop playback</label>
+        <progress id="playProgress" max="1" value="0" aria-label="Playback progress"></progress>
+        <footer class="hint" id="recStatus" role="status">No recording yet</footer>
       </div>
     </div>
   </main>
@@ -569,7 +619,9 @@
   const wrap = document.getElementById('canvas-wrap');
   const drawCanvas = document.getElementById('drawCanvas');
   const fxCanvas = document.getElementById('fxCanvas');
+  const replayCanvas = document.getElementById('replayCanvas');
   const dctx = drawCanvas.getContext('2d');
+  const replayCtx = replayCanvas.getContext('2d');
   const fctx = fxCanvas.getContext('2d');
 
   let DPR = Math.max(1, window.devicePixelRatio || 1);
@@ -581,20 +633,28 @@
     cw = rect.width; ch = rect.height;
     DPR = Math.max(1, window.devicePixelRatio || 1);
 
-    [drawCanvas, fxCanvas].forEach(c => {
+    [drawCanvas, replayCanvas, fxCanvas].forEach(c => {
       c.width = Math.round(cw * DPR);
       c.height = Math.round(ch * DPR);
     });
     dctx.setTransform(DPR,0,0,DPR,0,0);
+    replayCtx.setTransform(DPR,0,0,DPR,0,0);
     fctx.setTransform(DPR,0,0,DPR,0,0);
 
     if (rescaleStrokes && oldW > 0 && oldH > 0) {
       const sx = cw / oldW, sy = ch / oldH;
-      allStrokes.forEach(s => {
+      new Set([...allStrokes, ...undoStack.flat(), ...redoStack.flat(), ...replayStrokes]).forEach(s => {
         s.points.forEach(p => { p.x *= sx; p.y *= sy; });
+      });
+      Object.values(activePointers).forEach(ptr => {
+        [ptr.lastPoint, ptr.lastMidPoint, ptr.lastTriggerPoint].forEach(point => {
+          point.x *= sx;
+          point.y *= sy;
+        });
       });
     }
     redrawAllStrokes();
+    redrawAllStrokes(replayStrokes, replayCtx);
   }
 
   /* ===================================================================
@@ -611,9 +671,9 @@
   let isMuted = false;
 
   let allStrokes = [];      // {id, tool, color, size, points:[{x,y}]}
-  let undoStack = [];       // snapshots (dataURL) taken pre-stroke
-  let strokeIdCounter = 0;
-  let currentStroke = null;
+  const undoStack = [];
+  const redoStack = [];
+  let replayStrokes = [];
 
   let audioReady = false;
   const lastTriggerTimes = {
@@ -631,7 +691,7 @@
   // recording
   let isRecording = false;
   let recordStartTime = 0;
-  let recordedEvents = [];  // {t, type:'down'|'move'|'up'|'clear', x,y, tool, color, size, strokeId}
+  let recordedEvents = [];
   let isPlaying = false;
 
   /* ===================================================================
@@ -767,7 +827,7 @@
       kickSynth, kickPanner, snareSynth, snarePanner, hihatSynth, hihatPanner;
 
   function buildAudioGraph(){
-    masterVol = new Tone.Volume(percentToDb(masterVolPercent)).toDestination();
+    masterVol = new Tone.Volume(isMuted ? -Infinity : percentToDb(masterVolPercent)).toDestination();
     limiter = new Tone.Limiter(-1).connect(masterVol);
 
     // --- BASS: MonoSynth, deep lowpass, sustained ---
@@ -830,12 +890,26 @@
     return Tone.gainToDb(pct / 100);
   }
 
-  async function ensureAudioStarted(){
-    if (audioReady) return;
-    await Tone.start();
-    buildAudioGraph();
-    audioReady = true;
-    document.getElementById('startOverlay').style.display = 'none';
+  let audioStart;
+  function ensureAudioStarted() {
+    if (!audioStart) {
+      audioStart = (async () => {
+        try {
+          await Tone.start();
+          buildAudioGraph();
+          audioReady = true;
+          document.getElementById('startOverlay').hidden = true;
+        } catch {
+          const message = document.getElementById('audioStatus');
+          message.hidden = false;
+          message.textContent = 'Audio could not start. Drawing is available in silent mode.';
+          document.getElementById('startBtn').textContent = 'Draw silently';
+          return false;
+        }
+        return true;
+      })();
+    }
+    return audioStart;
   }
 
   /* ===================================================================
@@ -934,9 +1008,10 @@
     if (inst.key === 'keys') {
       const midi = Tone.Frequency(note).toMidi();
       const chordNotes = [note];
-      if (Math.random() < 0.4) {
-        chordNotes.push(Tone.Frequency(midi + 4, 'midi').toNote());
-        chordNotes.push(Tone.Frequency(midi + 7, 'midi').toNote());
+      const scale = buildScaleNotes(24, SCALES[currentScaleName], 72);
+      const degree = scale.indexOf(midi);
+      if (degree >= 0) {
+        chordNotes.push(midiToNoteName(scale[degree + 2]), midiToNoteName(scale[degree + 4]));
       }
       inst.synth.triggerAttackRelease(chordNotes, inst.duration, undefined, vel);
     } else {
@@ -1008,89 +1083,86 @@
   const activePointers = {}; // Tracks active strokes per pointer/touch ID
 
   function setToolButtonsUI(){
-    document.getElementById('tool-pen').classList.toggle('active', currentTool === 'pen');
-    document.getElementById('tool-eraser').classList.toggle('active', currentTool === 'eraser');
+    for (const tool of ['pen', 'eraser']) {
+      const button = document.getElementById('tool-' + tool);
+      button.classList.toggle('active', currentTool === tool);
+      button.setAttribute('aria-pressed', String(currentTool === tool));
+    }
     wrap.classList.toggle('eraser-mode', currentTool === 'eraser');
   }
 
-  function pointerPos(evt, touchObj){
+  function pointerPos(evt){
     const rect = fxCanvas.getBoundingClientRect();
-    const target = touchObj || evt;
-    const cx = target.clientX - rect.left;
-    const cy = target.clientY - rect.top;
+    const cx = evt.clientX - rect.left;
+    const cy = evt.clientY - rect.top;
     return { x: cx, y: cy };
   }
 
   function beginStroke(x, y, t, id, tool = currentTool, color = currentColor, size = currentSize, brushStyle = currentBrushStyle){
-    // snapshot for undo BEFORE this stroke draws anything
-    if (Object.keys(activePointers).length === 0) {
-      undoStack.push(drawCanvas.toDataURL());
-      if (undoStack.length > 40) undoStack.shift();
-    }
+    const replay = String(id).startsWith('replay:');
+    if (!replay && !hasLivePointers()) saveUndo();
 
     const stroke = {
-      id: ++strokeIdCounter,
       tool: tool,
       color: color,
       size: size,
       brushStyle: brushStyle,
       points: [{ x, y }]
     };
-    allStrokes.push(stroke);
+    (replay ? replayStrokes : allStrokes).push(stroke);
 
     activePointers[id] = {
       currentStroke: stroke,
-      lastPoint: { x, y },
+      lastPoint: { x, y, time: t },
       lastMidPoint: { x, y },
       lastTriggerPoint: { x, y },
       speedSamples: [],
-      pointerDownTime: t,
-      pointerDownPos: { x, y },
-      movedSinceDown: false
+      movedSinceDown: false,
+      context: replay ? replayCtx : dctx
     };
 
-    if (isRecording && id !== 'playback') {
-      recordedEvents.push({ t: t - recordStartTime, type: 'down', x, y, tool: tool, color: color, size: size, brushStyle: brushStyle, strokeId: stroke.id, pointerId: id });
+    if (isRecording && !String(id).startsWith('replay:')) {
+      recordedEvents.push({ t: t - recordStartTime, type: 'down', x: x / cw, y: y / ch, tool: tool, color: color, size: size, brushStyle: brushStyle, pointerId: id });
     }
 
     spawnTrail(x, y, tool === 'eraser' ? '#888888' : color);
   }
 
-  function drawSegment(p0, p1, mid1, mid2, tool, color, size, brushStyle = currentBrushStyle){
-    dctx.save();
+  function drawSegment(p0, mid1, mid2, tool, color, size, brushStyle, context, hue){
+    context.save();
     if (tool === 'eraser') {
-      dctx.globalCompositeOperation = 'destination-out';
-      dctx.strokeStyle = 'rgba(0,0,0,1)';
-      dctx.lineWidth = size;
-      dctx.lineCap = 'round';
-      dctx.lineJoin = 'round';
-      dctx.beginPath();
-      dctx.moveTo(mid1.x, mid1.y);
-      dctx.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
-      dctx.stroke();
+      context.globalCompositeOperation = 'destination-out';
+      context.strokeStyle = 'rgba(0,0,0,1)';
+      context.lineWidth = size;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.beginPath();
+      context.moveTo(mid1.x, mid1.y);
+      context.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
+      context.stroke();
     } else {
-      dctx.globalCompositeOperation = 'source-over';
-      dctx.lineCap = 'round';
-      dctx.lineJoin = 'round';
+      context.globalCompositeOperation = 'source-over';
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
 
       if (brushStyle === 'solid') {
-        dctx.strokeStyle = color;
-        dctx.shadowColor = color;
-        dctx.shadowBlur = Math.min(10, size * 0.5);
-        dctx.lineWidth = size;
-        dctx.beginPath();
-        dctx.moveTo(mid1.x, mid1.y);
-        dctx.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
-        dctx.stroke();
+        context.strokeStyle = color;
+        context.shadowColor = color;
+        context.shadowBlur = Math.min(10, size * 0.5);
+        context.lineWidth = size;
+        context.beginPath();
+        context.moveTo(mid1.x, mid1.y);
+        context.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
+        context.stroke();
       } else if (brushStyle === 'glow') {
-        dctx.strokeStyle = '#ffffff';
-        dctx.shadowColor = color;
-        dctx.shadowBlur = size * 1.5;
-        dctx.lineWidth = Math.max(2, size * 0.4);
-        dctx.beginPath();
-        dctx.moveTo(mid1.x, mid1.y);
-        dctx.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
-        dctx.stroke();
+        context.strokeStyle = '#ffffff';
+        context.shadowColor = color;
+        context.shadowBlur = size * 1.5;
+        context.lineWidth = Math.max(2, size * 0.4);
+        context.beginPath();
+        context.moveTo(mid1.x, mid1.y);
+        context.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
+        context.stroke();
       } else if (brushStyle === 'ribbon') {
         // Calculate perpendicular offset
         const dx = p0.x - mid1.x;
@@ -1099,42 +1171,41 @@
         const px = (-dy / len) * (size * 0.6);
         const py = (dx / len) * (size * 0.6);
 
-        dctx.strokeStyle = color;
-        dctx.lineWidth = Math.max(1, size * 0.35);
-        dctx.shadowColor = color;
-        dctx.shadowBlur = Math.min(5, size * 0.2);
+        context.strokeStyle = color;
+        context.lineWidth = Math.max(1, size * 0.35);
+        context.shadowColor = color;
+        context.shadowBlur = Math.min(5, size * 0.2);
 
         // Line 1
-        dctx.beginPath();
-        dctx.moveTo(mid1.x + px, mid1.y + py);
-        dctx.quadraticCurveTo(p0.x + px, p0.y + py, mid2.x + px, mid2.y + py);
-        dctx.stroke();
+        context.beginPath();
+        context.moveTo(mid1.x + px, mid1.y + py);
+        context.quadraticCurveTo(p0.x + px, p0.y + py, mid2.x + px, mid2.y + py);
+        context.stroke();
 
         // Line 2
-        dctx.beginPath();
-        dctx.moveTo(mid1.x - px, mid1.y - py);
-        dctx.quadraticCurveTo(p0.x - px, p0.y - py, mid2.x - px, mid2.y - py);
-        dctx.stroke();
+        context.beginPath();
+        context.moveTo(mid1.x - px, mid1.y - py);
+        context.quadraticCurveTo(p0.x - px, p0.y - py, mid2.x - px, mid2.y - py);
+        context.stroke();
       } else if (brushStyle === 'rainbow') {
-        const hue = (performance.now() / 8) % 360;
         const rainbowColor = `hsl(${hue}, 100%, 60%)`;
-        dctx.strokeStyle = rainbowColor;
-        dctx.shadowColor = rainbowColor;
-        dctx.shadowBlur = Math.min(10, size * 0.5);
-        dctx.lineWidth = size;
-        dctx.beginPath();
-        dctx.moveTo(mid1.x, mid1.y);
-        dctx.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
-        dctx.stroke();
+        context.strokeStyle = rainbowColor;
+        context.shadowColor = rainbowColor;
+        context.shadowBlur = Math.min(10, size * 0.5);
+        context.lineWidth = size;
+        context.beginPath();
+        context.moveTo(mid1.x, mid1.y);
+        context.quadraticCurveTo(p0.x, p0.y, mid2.x, mid2.y);
+        context.stroke();
       } else if (brushStyle === 'sparkle') {
-        dctx.fillStyle = color;
-        dctx.shadowColor = color;
-        dctx.shadowBlur = size * 0.8;
+        context.fillStyle = color;
+        context.shadowColor = color;
+        context.shadowBlur = size * 0.8;
         
         const drawSparkle = (cx, cy) => {
-          dctx.beginPath();
-          dctx.arc(cx, cy, size * 0.4, 0, Math.PI * 2);
-          dctx.fill();
+          context.beginPath();
+          context.arc(cx, cy, size * 0.4, 0, Math.PI * 2);
+          context.fill();
         };
 
         drawSparkle(mid1.x, mid1.y);
@@ -1142,7 +1213,7 @@
         drawSparkle(mid2.x, mid2.y);
       }
     }
-    dctx.restore();
+    context.restore();
   }
 
   function moveStroke(x, y, t, id){
@@ -1155,12 +1226,13 @@
     ptr.movedSinceDown = true;
 
     const newMid = { x: (ptr.lastPoint.x + x) / 2, y: (ptr.lastPoint.y + y) / 2 };
-    drawSegment(ptr.lastPoint, x, ptr.lastMidPoint, newMid, ptr.currentStroke.tool, ptr.currentStroke.color, ptr.currentStroke.size, ptr.currentStroke.brushStyle);
-
-    ptr.currentStroke.points.push({ x, y });
+    const stroke = ptr.currentStroke;
+    const hue = (t / 8) % 360;
+    drawSegment(ptr.lastPoint, ptr.lastMidPoint, newMid, stroke.tool, stroke.color, stroke.size, stroke.brushStyle, ptr.context, hue);
+    stroke.points.push({ x, y, hue });
 
     // ---- speed calc (EMA-ish moving window) ----
-    const dt = Math.max(1, t - (ptr.lastPoint.time || t - 16));
+    const dt = Math.max(1, t - ptr.lastPoint.time);
     const instSpeed = dist / dt; // px/ms
     ptr.speedSamples.push(instSpeed);
     if (ptr.speedSamples.length > 5) ptr.speedSamples.shift();
@@ -1180,69 +1252,52 @@
       }
     }
 
-    if (isRecording && id !== 'playback') {
-      recordedEvents.push({ t: t - recordStartTime, type: 'move', x, y, strokeId: ptr.currentStroke.id, pointerId: id });
+    if (isRecording && !String(id).startsWith('replay:')) {
+      recordedEvents.push({ t: t - recordStartTime, type: 'move', x: x / cw, y: y / ch, pointerId: id });
     }
 
     ptr.lastPoint = { x, y, time: t };
     ptr.lastMidPoint = newMid;
   }
 
-  function endStroke(x, y, t, id){
+  function endStroke(t, id){
     const ptr = activePointers[id];
     if (!ptr) return;
 
-    // tap / dot detection: minimal movement + short duration
-    const heldMs = t - ptr.pointerDownTime;
-    const totalDist = ptr.pointerDownPos ? Math.sqrt((x-ptr.pointerDownPos.x)**2 + (y-ptr.pointerDownPos.y)**2) : 999;
-    if (!ptr.movedSinceDown || (totalDist < 6 && heldMs < 220)) {
-      if (ptr.currentStroke && ptr.currentStroke.tool === 'pen') {
-        // draw a small dot
-        dctx.save();
-        dctx.globalCompositeOperation = 'source-over';
-        
-        if (ptr.currentStroke.brushStyle === 'glow') {
-          dctx.fillStyle = '#ffffff';
-          dctx.shadowColor = ptr.currentStroke.color;
-          dctx.shadowBlur = ptr.currentStroke.size * 1.5;
-        } else {
-          dctx.fillStyle = ptr.currentStroke.color;
-          dctx.shadowColor = ptr.currentStroke.color;
-          dctx.shadowBlur = ptr.currentStroke.size;
-        }
-        
-        dctx.beginPath();
-        dctx.arc(x, y, ptr.currentStroke.size / 2, 0, Math.PI*2);
-        dctx.fill();
-        dctx.restore();
-        triggerAudio(x, y, 5, true); // treat as tap -> percussion
-      }
+    if (!ptr.movedSinceDown) {
+      const stroke = ptr.currentStroke;
+      drawDot(stroke, ptr.context);
+      if (stroke.tool === 'pen') triggerAudio(stroke.points[0].x, stroke.points[0].y, 5, true);
     }
 
-    if (isRecording && id !== 'playback') {
-      recordedEvents.push({ t: t - recordStartTime, type: 'up', x, y, strokeId: ptr.currentStroke ? ptr.currentStroke.id : null, pointerId: id });
+    if (isRecording && !String(id).startsWith('replay:')) {
+      recordedEvents.push({ t: t - recordStartTime, type: 'up', pointerId: id });
     }
 
     delete activePointers[id];
   }
 
-  function redrawAllStrokes(){
-    dctx.clearRect(0, 0, cw, ch);
-    allStrokes.forEach(s => {
+  function drawDot(stroke, context) {
+    const [point] = stroke.points;
+    context.save();
+    context.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+    const glow = stroke.tool === 'pen' && stroke.brushStyle === 'glow';
+    context.fillStyle = glow ? '#ffffff' : stroke.color;
+    if (stroke.tool === 'pen') {
+      context.shadowColor = stroke.color;
+      context.shadowBlur = stroke.size * (glow ? 1.5 : 1);
+    }
+    context.beginPath();
+    context.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
+  function redrawAllStrokes(strokes = allStrokes, context = dctx){
+    context.clearRect(0, 0, cw, ch);
+    strokes.forEach(s => {
       if (s.points.length === 1) {
-        dctx.save();
-        dctx.globalCompositeOperation = s.tool === 'eraser' ? 'destination-out' : 'source-over';
-        if (s.tool !== 'eraser' && s.brushStyle === 'glow') {
-          dctx.fillStyle = '#ffffff';
-          dctx.shadowColor = s.color;
-          dctx.shadowBlur = s.size * 1.5;
-        } else {
-          dctx.fillStyle = s.color;
-        }
-        dctx.beginPath();
-        dctx.arc(s.points[0].x, s.points[0].y, s.size/2, 0, Math.PI*2);
-        dctx.fill();
-        dctx.restore();
+        drawDot(s, context);
         return;
       }
       let prevMid = s.points[0];
@@ -1250,7 +1305,7 @@
         const p0 = s.points[i-1];
         const p1 = s.points[i];
         const mid = { x: (p0.x+p1.x)/2, y: (p0.y+p1.y)/2 };
-        drawSegment(p0, p1, prevMid, mid, s.tool, s.color, s.size, s.brushStyle);
+        drawSegment(p0, prevMid, mid, s.tool, s.color, s.size, s.brushStyle, context, p1.hue);
         prevMid = mid;
       }
     });
@@ -1259,71 +1314,29 @@
   /* ===================================================================
      POINTER / TOUCH EVENT BINDING
   =================================================================== */
-  function onDown(evt){
-    evt.preventDefault();
-    ensureAudioStarted();
-    
-    if (evt.changedTouches) {
-      for (let i = 0; i < evt.changedTouches.length; i++) {
-        const touch = evt.changedTouches[i];
-        const { x, y } = pointerPos(evt, touch);
-        beginStroke(x, y, performance.now(), touch.identifier);
-      }
-    } else {
-      const { x, y } = pointerPos(evt);
-      beginStroke(x, y, performance.now(), 'mouse');
-    }
+  fxCanvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    fxCanvas.setPointerCapture(event.pointerId);
+    const { x, y } = pointerPos(event);
+    beginStroke(x, y, event.timeStamp, event.pointerId);
+  });
+  fxCanvas.addEventListener('pointermove', event => {
+    if (!activePointers[event.pointerId]) return;
+    const { x, y } = pointerPos(event);
+    moveStroke(x, y, event.timeStamp, event.pointerId);
+  });
+  function finishPointer(event) {
+    endStroke(event.timeStamp, event.pointerId);
+    updateHistory();
   }
+  fxCanvas.addEventListener('pointerup', finishPointer);
+  fxCanvas.addEventListener('pointercancel', finishPointer);
+  fxCanvas.addEventListener('lostpointercapture', finishPointer);
 
-  function onMove(evt){
-    evt.preventDefault();
-    if (evt.changedTouches) {
-      for (let i = 0; i < evt.changedTouches.length; i++) {
-        const touch = evt.changedTouches[i];
-        const { x, y } = pointerPos(evt, touch);
-        moveStroke(x, y, performance.now(), touch.identifier);
-      }
-    } else {
-      if (activePointers['mouse']) {
-        const { x, y } = pointerPos(evt);
-        moveStroke(x, y, performance.now(), 'mouse');
-      }
-    }
-  }
-
-  function onUp(evt){
-    evt.preventDefault();
-    if (evt.changedTouches) {
-      for (let i = 0; i < evt.changedTouches.length; i++) {
-        const touch = evt.changedTouches[i];
-        const { x, y } = pointerPos(evt, touch);
-        endStroke(x, y, performance.now(), touch.identifier);
-      }
-    } else {
-      if (activePointers['mouse']) {
-        const { x, y } = lastKnownPos(evt);
-        endStroke(x, y, performance.now(), 'mouse');
-      }
-    }
-  }
-
-  function lastKnownPos(evt){
-    try { return pointerPos(evt); } catch(e){
-      const ptr = activePointers['mouse'];
-      return ptr ? ptr.lastPoint : {x:0,y:0};
-    }
-  }
-
-  fxCanvas.addEventListener('mousedown', onDown);
-  fxCanvas.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onUp);
-  fxCanvas.addEventListener('touchstart', onDown, { passive: false });
-  fxCanvas.addEventListener('touchmove', onMove, { passive: false });
-  fxCanvas.addEventListener('touchend', onUp, { passive: false });
-  fxCanvas.addEventListener('touchcancel', onUp, { passive: false });
-
-  document.getElementById('startOverlay').addEventListener('click', ensureAudioStarted);
-  document.getElementById('startOverlay').addEventListener('touchstart', ensureAudioStarted, { passive: true });
+  document.getElementById('startBtn').addEventListener('click', async () => {
+    await ensureAudioStarted();
+    document.getElementById('startOverlay').hidden = true;
+  });
 
   /* ===================================================================
      TOOLBAR WIRING
@@ -1331,7 +1344,8 @@
   // Palette
   const paletteEl = document.getElementById('palette');
   PRESETS.forEach((c, i) => {
-    const sw = document.createElement('div');
+    const sw = document.createElement('button');
+    sw.setAttribute('aria-label', 'Brush color ' + c);
     sw.className = 'swatch' + (i === 0 ? ' active' : '');
     sw.style.background = c;
     sw.tabIndex = 0;
@@ -1365,28 +1379,70 @@
   document.getElementById('tool-pen').addEventListener('click', () => setTool('pen'));
   document.getElementById('tool-eraser').addEventListener('click', () => setTool('eraser'));
 
-  document.getElementById('tool-undo').addEventListener('click', () => {
-    if (undoStack.length === 0 || isPlaying) return;
-    const snapshot = undoStack.pop();
-    const lastId = strokeIdCounter;
-    allStrokes = allStrokes.filter(s => s.id !== lastId);
-    if (isRecording) recordedEvents = recordedEvents.filter(e => e.strokeId !== lastId);
-    const img = new Image();
-    img.onload = () => {
-      dctx.clearRect(0,0,cw,ch);
-      dctx.drawImage(img, 0, 0, cw, ch);
-    };
-    img.src = snapshot;
+  const undoBtn = document.getElementById('tool-undo');
+  const redoBtn = document.getElementById('tool-redo');
+
+  function hasLivePointers() {
+    return Object.values(activePointers).some(pointer => pointer.context === dctx);
+  }
+
+  function updateHistory() {
+    undoBtn.disabled = !undoStack.length || isRecording;
+    redoBtn.disabled = !redoStack.length || isRecording;
+  }
+
+  function saveUndo() {
+    undoStack.push(allStrokes.slice());
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack.length = 0;
+    updateHistory();
+  }
+
+  function restoreHistory(from, to) {
+    if (!from.length || isRecording || hasLivePointers()) return;
+    to.push(allStrokes);
+    allStrokes = from.pop();
+    redrawAllStrokes();
+    updateHistory();
+  }
+  undoBtn.addEventListener('click', () => restoreHistory(undoStack, redoStack));
+  redoBtn.addEventListener('click', () => restoreHistory(redoStack, undoStack));
+  document.getElementById('tool-clear').addEventListener('click', () => {
+    if (hasLivePointers() || !allStrokes.length) return;
+    saveUndo();
+    allStrokes = [];
+    redrawAllStrokes();
+    if (isRecording) recordedEvents.push({ t: performance.now() - recordStartTime, type: 'clear' });
   });
 
-  document.getElementById('tool-clear').addEventListener('click', () => {
-    if (isPlaying) return;
-    undoStack.push(drawCanvas.toDataURL());
-    dctx.clearRect(0, 0, cw, ch);
-    allStrokes = [];
-    if (isRecording) {
-      recordedEvents.push({ t: performance.now() - recordStartTime, type: 'clear' });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isPlaying) stopPlayback();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.matches('input, select, textarea, [contenteditable]')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      event.preventDefault();
+      (key === 'y' || event.shiftKey ? redoBtn : undoBtn).click();
     }
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const image = document.createElement('canvas');
+    image.width = drawCanvas.width;
+    image.height = drawCanvas.height;
+    const context = image.getContext('2d');
+    context.fillStyle = '#100c18';
+    context.fillRect(0, 0, image.width, image.height);
+    context.drawImage(drawCanvas, 0, 0);
+    context.drawImage(replayCanvas, 0, 0);
+    image.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'stroke-and-circuit.png';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
   });
 
   // Scale
@@ -1505,6 +1561,7 @@
   muteToggle.addEventListener('click', () => {
     isMuted = !isMuted;
     muteToggle.classList.toggle('muted', isMuted);
+    muteToggle.setAttribute('aria-pressed', String(isMuted));
     document.getElementById('muteLabel').textContent = isMuted ? '🔇 Sound Off' : '🔊 Sound On';
     document.getElementById('muteState').textContent = isMuted ? 'MUTED' : '—';
     if (audioReady) masterVol.volume.value = isMuted ? -Infinity : percentToDb(masterVolPercent);
@@ -1519,81 +1576,156 @@
   const statusReadout = document.getElementById('statusReadout');
   const statusText = document.getElementById('statusText');
 
-  recordBtn.addEventListener('click', async () => {
-    await ensureAudioStarted();
-    if (!isRecording) {
-      isRecording = true;
+  const progress = document.getElementById('playProgress');
+  const loopToggle = document.getElementById('loopToggle');
+  let playbackFrame = 0;
+  let duration = 0;
+  let savedRecording = [];
+
+  function setSessionStatus(label, live) {
+    statusText.textContent = label;
+    statusReadout.classList.toggle('live', live);
+  }
+
+  recordBtn.addEventListener('click', () => {
+    if (hasLivePointers() || isPlaying) return;
+    isRecording = !isRecording;
+    recordBtn.classList.toggle('recording', isRecording);
+    recordBtn.textContent = isRecording ? '■ Stop' : '● Record';
+    if (isRecording) {
       recordedEvents = [];
       recordStartTime = performance.now();
-      recordBtn.classList.add('recording');
-      recordBtn.textContent = '■ Stop';
       playBtn.disabled = true;
+      progress.value = 0;
       recStatus.textContent = 'Recording…';
-      statusReadout.classList.add('live');
-      statusText.textContent = 'recording';
+      setSessionStatus('Recording', true);
     } else {
-      isRecording = false;
-      recordBtn.classList.remove('recording');
-      recordBtn.textContent = '● Record';
-      playBtn.disabled = recordedEvents.length === 0;
-      recStatus.textContent = recordedEvents.length ? `Captured ${recordedEvents.length} events` : 'No strokes captured';
-      statusReadout.classList.remove('live');
-      statusText.textContent = 'idle';
+      if (recordedEvents.some(event => event.type === 'down')) {
+        savedRecording = recordedEvents;
+        duration = Math.max(500, performance.now() - recordStartTime);
+      }
+      playBtn.disabled = !savedRecording.length;
+      showTakeStatus();
+      setSessionStatus('Ready', false);
     }
+    updateHistory();
   });
+
+  function showTakeStatus() {
+    recStatus.textContent = savedRecording.length ? (duration / 1000).toFixed(1) + ' s take' : 'No recording yet';
+  }
 
   playBtn.addEventListener('click', () => {
-    if (isPlaying || recordedEvents.length === 0) return;
-    playback();
+    if (isPlaying) stopPlayback();
+    else if (savedRecording.length) playback(savedRecording, duration);
   });
 
-  function playback(){
+  function clearReplay() {
+    replayStrokes = [];
+    replayCtx.clearRect(0, 0, cw, ch);
+    for (const id of Object.keys(activePointers)) {
+      if (id.startsWith('replay:')) delete activePointers[id];
+    }
+  }
+
+  function stopPlayback() {
+    cancelAnimationFrame(playbackFrame);
+    isPlaying = false;
+    recordBtn.disabled = false;
+    playBtn.disabled = !savedRecording.length;
+    playBtn.textContent = '▶ Play';
+    clearReplay();
+    progress.value = 0;
+    showTakeStatus();
+    setSessionStatus('Ready', false);
+  }
+
+  function playback(events, length, demo = false) {
+    clearReplay();
     isPlaying = true;
     recordBtn.disabled = true;
-    playBtn.disabled = true;
-    playBtn.textContent = '… Playing';
-    statusReadout.classList.add('live');
-    statusText.textContent = 'playback';
-
-    // reset canvas to blank stage for replay visualization
-    dctx.clearRect(0, 0, cw, ch);
-    allStrokes = [];
-    strokeIdCounter = 0;
-
-    const timers = [];
-    recordedEvents.forEach(ev => {
-      const timer = setTimeout(() => {
-        if (ev.type === 'down') {
-          strokeIdCounter = Math.max(strokeIdCounter, ev.strokeId);
-          beginStroke(ev.x, ev.y, performance.now(), ev.pointerId || 'playback', ev.tool, ev.color, ev.size, ev.brushStyle || 'solid');
-        } else if (ev.type === 'move') {
-          moveStroke(ev.x, ev.y, performance.now(), ev.pointerId || 'playback');
-        } else if (ev.type === 'up') {
-          endStroke(ev.x, ev.y, performance.now(), ev.pointerId || 'playback');
-        } else if (ev.type === 'clear') {
-          dctx.clearRect(0, 0, cw, ch);
-          allStrokes = [];
+    playBtn.disabled = false;
+    playBtn.textContent = '■ Stop';
+    recStatus.textContent = demo ? 'Playing demo' : 'Playing take';
+    setSessionStatus(demo ? 'Demo' : 'Playback', true);
+    let cursor = 0;
+    let start = performance.now();
+    function frame(now) {
+      const elapsed = now - start;
+      while (cursor < events.length && events[cursor].t <= elapsed) {
+        const event = events[cursor++];
+        const id = 'replay:' + event.pointerId;
+        const x = event.x * cw, y = event.y * ch;
+        const t = start + event.t;
+        switch (event.type) {
+          case 'down': beginStroke(x, y, t, id, event.tool, event.color, event.size, event.brushStyle); break;
+          case 'move': moveStroke(x, y, t, id); break;
+          case 'up': endStroke(t, id); break;
+          case 'clear': clearReplay(); break;
         }
-      }, ev.t);
-      timers.push(timer);
-    });
-
-    const lastT = recordedEvents.length ? recordedEvents[recordedEvents.length - 1].t : 0;
-    setTimeout(() => {
-      isPlaying = false;
-      recordBtn.disabled = false;
-      playBtn.disabled = false;
-      playBtn.textContent = '▶ Play';
-      statusReadout.classList.remove('live');
-      statusText.textContent = 'idle';
-      setTool(currentTool);
-    }, lastT + 400);
+      }
+      progress.value = Math.min(1, elapsed / length);
+      if (elapsed >= length) {
+        if (!demo && loopToggle.checked) {
+          clearReplay();
+          cursor = 0;
+          start = now;
+        } else {
+          if (demo && replayStrokes.length) {
+            saveUndo();
+            allStrokes = [...allStrokes, ...replayStrokes];
+            redrawAllStrokes();
+          }
+          stopPlayback();
+          return;
+        }
+      }
+      playbackFrame = requestAnimationFrame(frame);
+    }
+    playbackFrame = requestAnimationFrame(frame);
   }
+
+  function demoPoint(i, u) {
+    const angle = u * Math.PI * 2;
+    return {
+      x: 0.5 + 0.32 * Math.sin(2 * angle + i * 0.13),
+      y: 0.51 + 0.29 * Math.sin(3 * angle + i * 0.17)
+    };
+  }
+
+  const demoColors = ['#ff8dbf', '#b99cff', '#9feaf2'];
+  const demoEvents = demoColors.flatMap((color, i) => Array.from({ length: 121 }, (_, n) => ({
+    ...demoPoint(i, Math.min(1, n / 119)),
+    t: i * 240 + n * 27,
+    type: n === 0 ? 'down' : n === 120 ? 'up' : 'move',
+    pointerId: i, tool: 'pen', color, size: 8, brushStyle: 'glow'
+  }))).sort((a, b) => a.t - b.t);
+
+  document.getElementById('demoBtn').addEventListener('click', async () => {
+    await ensureAudioStarted();
+    document.getElementById('startOverlay').hidden = true;
+    if (!isPlaying) playback(demoEvents, 4000, true);
+  });
+
+  const cover = document.getElementById('coverArt').getContext('2d');
+  demoColors.forEach((color, i) => {
+    cover.beginPath();
+    for (let n = 0; n <= 240; n++) {
+      const { x, y } = demoPoint(i, n / 240);
+      cover.lineTo(x * 840, y * 340);
+    }
+    cover.strokeStyle = color;
+    cover.shadowColor = color;
+    cover.shadowBlur = 19;
+    cover.lineWidth = 3;
+    cover.stroke();
+  });
 
   /* ===================================================================
      INIT
   =================================================================== */
-  window.addEventListener('resize', () => resizeCanvases(true));
+  new ResizeObserver(() => resizeCanvases(true)).observe(wrap);
+  updateHistory();
   selectColor(currentColor, paletteEl.children[0]);
   setToolButtonsUI();
   updateChannelRangesUI();
