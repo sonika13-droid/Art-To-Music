@@ -1,6 +1,6 @@
 # Stroke & Circuit
 
-Stroke & Circuit is a browser-based canvas that turns drawing gestures into live music. Drag to play pitched instruments and tap to add percussion. The included demo draws a short three-color performance you can keep, edit, or export.
+Stroke & Circuit is a browser-based canvas that turns drawing gestures into live music. Drag to play pitched instruments and tap to add percussion. The demo library has four short performances you can keep, edit, or export.
 
 ## Run locally
 
@@ -10,7 +10,16 @@ Serve the repository from a local web server. For example, with Python installed
 python -m http.server 8000
 ```
 
-Open http://localhost:8000 and choose **Start drawing** or **Play demo**. Audio uses Tone.js 15.0.4 from a CDN and starts after a click or tap. If audio cannot load, you can still draw in silent mode.
+Open http://localhost:8000 and choose **Start drawing** or **Browse demos**. Audio uses Tone.js 15.0.4 from a CDN and starts after a click or tap. If audio cannot load, you can still draw in silent mode.
+
+## Demos
+
+Open **Browse demos** on the welcome screen or **Demos** above the canvas. Each performance adds a new piece of artwork when it finishes, and you can undo it in one step.
+
+- **Neon Orbit** pairs glowing loops with pentatonic synth chords.
+- **Tidal Signal** draws rolling ribbons over a slower minor-key beat.
+- **Solar Bloom** traces colorful petals with bright major-key leads.
+- **Pixel Parade** draws stepped melodies over syncopated drums.
 
 ## Play the canvas
 

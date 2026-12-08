@@ -394,7 +394,17 @@
   }
   #replayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #noteIndicator { top: 15px; left: 15px; transform: none; }
-  .stage-actions { position: absolute; top: 15px; right: 15px; z-index: 11; }
+  #demoLibrary { width: min(690px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid var(--border); border-radius: 16px; color: var(--text); background: var(--panel); }
+  #demoLibrary::backdrop { background: #090610c9; backdrop-filter: blur(5px); }
+  .demo-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .demo-heading h2 { margin: 0; font: 700 26px var(--font-display); }
+  #demoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+  .demo-card { display: grid; grid-template-columns: 82px 1fr; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--border); background: var(--panel-2); border-radius: 10px; padding: 10px; color: var(--text); cursor: pointer; }
+  .demo-card:hover { border-color: var(--cyan); }
+  .demo-card canvas { width: 82px; height: 58px; border-radius: 6px; background: #100c18; }
+  .demo-card strong { display: block; font: 700 16px var(--font-display); }
+  .demo-card small { display: block; margin-top: 4px; color: var(--text-dim); font-size: 10px; line-height: 1.4; }
+  .stage-actions { display: flex; gap: 6px; position: absolute; top: 15px; right: 15px; z-index: 11; }
   .canvas-axis { position: absolute; right: 16px; color: var(--text-dimmer); font-size: 10px; pointer-events: none; z-index: 9; }
   .axis-high { top: 62px; }
   .axis-low { bottom: 14px; }
@@ -420,6 +430,7 @@
     main { display: grid; gap: 8px; padding: 8px; }
     #canvas-wrap { grid-row: 1; height: max(430px, 60dvh); }
     #controls, #band-panel { max-height: none; width: 100%; }
+    #noteIndicator { top: 60px; max-width: calc(100% - 72px); }
     #startOverlay h2 { font-size: clamp(48px, 12vw, 80px); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -535,7 +546,7 @@
 
       <div class="canvas-axis axis-high" aria-hidden="true">HIGH</div>
       <div class="canvas-axis axis-low" aria-hidden="true">LOW</div>
-      <div class="stage-actions"><button class="tool-btn" id="exportBtn">Export PNG</button></div>
+      <div class="stage-actions"><button class="tool-btn" id="stageDemos">Demos</button><button class="tool-btn" id="exportBtn">Export PNG</button></div>
       <div id="noteIndicator">
         <span class="instr-icon" id="instrIcon">🎼</span>
         <span id="instrName">—</span>
@@ -548,7 +559,7 @@
         <p>Drag to play the band. Tap to add percussion.</p>
         <div class="intro-actions">
           <button class="primary" id="startBtn">Start drawing</button>
-          <button class="tool-btn" id="demoBtn">▶ Play demo</button>
+          <button class="tool-btn" id="demoBtn">Browse demos</button>
         </div>
         <p id="audioStatus" role="status" hidden></p>
       </div>
@@ -606,6 +617,13 @@
       </div>
     </div>
   </main>
+  <dialog id="demoLibrary" aria-labelledby="demoTitle">
+    <div class="demo-heading">
+      <h2 id="demoTitle">Demos</h2>
+      <form method="dialog"><button class="tool-btn" aria-label="Close demos">✕</button></form>
+    </div>
+    <div id="demoGrid"></div>
+  </dialog>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.0.4/Tone.js"></script>
@@ -733,10 +751,10 @@
     lead: { root: 72, span: 12 }    // C5 - C6
   };
 
-  function noteForInstrument(instr, yProportionTop){
+  function noteForInstrument(instr, yProportionTop, scale){
     // yProportionTop: 1 = top of canvas (high pitch), 0 = bottom (low pitch/root)
     const r = RANGES[instr];
-    const intervals = SCALES[currentScaleName];
+    const intervals = SCALES[scale];
     const notes = buildScaleNotes(r.root, intervals, r.span);
     let idx = Math.floor(yProportionTop * notes.length);
     idx = Math.max(0, Math.min(notes.length - 1, idx));
@@ -956,7 +974,7 @@
     }, 1600);
   }
 
-  function triggerAudio(x, y, speed, isTap){
+  function triggerAudio(x, y, speed, isTap, voice, scale = currentScaleName){
     if (!audioReady) return false;
     const yProp = 1 - Math.max(0, Math.min(1, y / ch)); // 1 = top
     const pan = pxToPan(x);
@@ -992,7 +1010,7 @@
       tier = 'medium';
     }
 
-    const instrKey = speedMapping[tier];
+    const instrKey = voice || speedMapping[tier];
     const inst = getInstrumentConfig(instrKey);
     if (!inst) return false;
 
@@ -1001,17 +1019,17 @@
     lastTriggerTimes[inst.timeKey] = now;
 
     const vel = velocityFromSpeed(speed) * inst.velCoeff;
-    const note = noteForInstrument(inst.key, yProp);
+    const note = noteForInstrument(inst.key, yProp, scale);
 
     inst.panner.pan.rampTo(pan, inst.key === 'lead' ? 0.08 : 0.1);
 
     if (inst.key === 'keys') {
       const midi = Tone.Frequency(note).toMidi();
       const chordNotes = [note];
-      const scale = buildScaleNotes(24, SCALES[currentScaleName], 72);
-      const degree = scale.indexOf(midi);
+      const chordScale = buildScaleNotes(24, SCALES[scale], 72);
+      const degree = chordScale.indexOf(midi);
       if (degree >= 0) {
-        chordNotes.push(midiToNoteName(scale[degree + 2]), midiToNoteName(scale[degree + 4]));
+        chordNotes.push(midiToNoteName(chordScale[degree + 2]), midiToNoteName(chordScale[degree + 4]));
       }
       inst.synth.triggerAttackRelease(chordNotes, inst.duration, undefined, vel);
     } else {
@@ -1216,7 +1234,7 @@
     context.restore();
   }
 
-  function moveStroke(x, y, t, id){
+  function moveStroke(x, y, t, id, voice, scale){
     const ptr = activePointers[id];
     if (!ptr) return;
 
@@ -1246,7 +1264,7 @@
     const dynamicThreshold = 20 + Math.min(15, avgSpeed * 3); // 20-35px range
 
     if (ptr.currentStroke.tool === 'pen' && triggerDist >= dynamicThreshold) {
-      const triggered = triggerAudio(x, y, avgSpeed, false);
+      const triggered = triggerAudio(x, y, avgSpeed, false, voice, scale);
       if (triggered) {
         ptr.lastTriggerPoint = { x, y };
       }
@@ -1416,7 +1434,7 @@
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isPlaying) stopPlayback();
+    if (event.key === 'Escape' && isPlaying && !document.getElementById('demoLibrary').open) stopPlayback();
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.matches('input, select, textarea, [contenteditable]')) return;
     const key = event.key.toLowerCase();
     if (key === 'z' || key === 'y') {
@@ -1590,6 +1608,7 @@
   recordBtn.addEventListener('click', () => {
     if (hasLivePointers() || isPlaying) return;
     isRecording = !isRecording;
+    document.getElementById('stageDemos').disabled = isRecording;
     recordBtn.classList.toggle('recording', isRecording);
     recordBtn.textContent = isRecording ? '■ Stop' : '● Record';
     if (isRecording) {
@@ -1640,13 +1659,14 @@
     setSessionStatus('Ready', false);
   }
 
-  function playback(events, length, demo = false) {
+  function playback(events, length, demo) {
+    cancelAnimationFrame(playbackFrame);
     clearReplay();
     isPlaying = true;
     recordBtn.disabled = true;
     playBtn.disabled = false;
     playBtn.textContent = '■ Stop';
-    recStatus.textContent = demo ? 'Playing demo' : 'Playing take';
+    recStatus.textContent = demo ? demo.name : 'Playing take';
     setSessionStatus(demo ? 'Demo' : 'Playback', true);
     let cursor = 0;
     let start = performance.now();
@@ -1659,7 +1679,7 @@
         const t = start + event.t;
         switch (event.type) {
           case 'down': beginStroke(x, y, t, id, event.tool, event.color, event.size, event.brushStyle); break;
-          case 'move': moveStroke(x, y, t, id); break;
+          case 'move': moveStroke(x, y, t, id, event.voice, demo?.scale); break;
           case 'up': endStroke(t, id); break;
           case 'clear': clearReplay(); break;
         }
@@ -1685,41 +1705,114 @@
     playbackFrame = requestAnimationFrame(frame);
   }
 
-  function demoPoint(i, u) {
-    const angle = u * Math.PI * 2;
-    return {
-      x: 0.5 + 0.32 * Math.sin(2 * angle + i * 0.13),
-      y: 0.51 + 0.29 * Math.sin(3 * angle + i * 0.17)
-    };
+  const tau = Math.PI * 2;
+  const demos = [
+    {
+      name: 'Neon Orbit', description: 'Glowing loops and layered synth chords', scale: 'pentatonic',
+      colors: ['#ff8dbf', '#b99cff', '#9feaf2'], brush: 'glow', beat: 500,
+      path: (i, u) => ({
+        x: 0.5 + 0.32 * Math.sin(tau * 2 * u + i * 0.15),
+        y: 0.51 + 0.29 * Math.sin(tau * 3 * u + i * 0.22)
+      })
+    },
+    {
+      name: 'Tidal Signal', description: 'Slow bass and rolling aqua ribbons', scale: 'minor',
+      colors: ['#43f5cf', '#4b8fff', '#cfffee'], brush: 'ribbon', beat: 630,
+      path: (i, u) => ({
+        x: 0.12 + 0.76 * u,
+        y: 0.36 + i * 0.15 + 0.13 * Math.sin(tau * 2 * u + i * 0.85)
+      })
+    },
+    {
+      name: 'Solar Bloom', description: 'Bright petals and quick lead notes', scale: 'major',
+      colors: ['#ffad51', '#ff658f', '#fff2a0'], brush: 'sparkle', beat: 420,
+      path: (i, u) => {
+        const angle = tau * u + i * 0.27;
+        const radius = 0.32 * Math.cos(3 * angle + i * 0.65);
+        return { x: 0.5 + radius * Math.cos(angle), y: 0.5 + radius * Math.sin(angle) };
+      }
+    },
+    {
+      name: 'Pixel Parade', description: 'Stepped melodies and syncopated drums', scale: 'pentatonic',
+      colors: ['#ff83d8', '#ddfa78', '#9c84ff'], brush: 'solid', beat: 380,
+      path: (i, u) => ({
+        x: 0.12 + 0.76 * u,
+        y: 0.25 + i * 0.17 + 0.053 * [0, 2, 1, 3, 2, 4, 3, 1][Math.min(7, Math.floor(u * 8))]
+      })
+    }
+  ];
+
+  function demoPerformance(demo) {
+    const beats = 10;
+    const length = demo.beat * beats;
+    const voices = ['bass', 'keys', 'lead'];
+    const strokes = demo.colors.flatMap((color, i) => Array.from({ length: 121 }, (_, n) => ({
+      ...demo.path(i, Math.min(1, n / 119)),
+      t: demo.beat * (i * 0.8 + n / 120 * 7.7),
+      type: n === 0 ? 'down' : n === 120 ? 'up' : 'move',
+      pointerId: i, tool: 'pen', color, size: 7, brushStyle: demo.brush, voice: voices[i]
+    })));
+    for (let beat = 0; beat < beats; beat++) {
+      const hits = beat % 2 === 0 ? [[0, 0.89], [0.5, 0.13]] : [[0, 0.5], [0.75, 0.13]];
+      hits.forEach(([offset, y], i) => {
+        const t = (beat + offset) * demo.beat;
+        strokes.push(
+          { type: 'down', t, x: 0.09 + beat * 0.09 + i * 0.02, y, pointerId: 3, tool: 'pen', color: demo.colors[i], size: 5, brushStyle: 'glow' },
+          { type: 'up', t: t + 18, pointerId: 3 }
+        );
+      });
+    }
+    return { length, events: strokes.sort((a, b) => a.t - b.t) };
   }
 
-  const demoColors = ['#ff8dbf', '#b99cff', '#9feaf2'];
-  const demoEvents = demoColors.flatMap((color, i) => Array.from({ length: 121 }, (_, n) => ({
-    ...demoPoint(i, Math.min(1, n / 119)),
-    t: i * 240 + n * 27,
-    type: n === 0 ? 'down' : n === 120 ? 'up' : 'move',
-    pointerId: i, tool: 'pen', color, size: 8, brushStyle: 'glow'
-  }))).sort((a, b) => a.t - b.t);
+  function paintDemoPreview(canvas, demo) {
+    const context = canvas.getContext('2d');
+    demo.colors.forEach((color, i) => {
+      context.beginPath();
+      for (let n = 0; n <= 240; n++) {
+        const { x, y } = demo.path(i, n / 240);
+        context.lineTo(x * canvas.width, y * canvas.height);
+      }
+      context.strokeStyle = color;
+      context.shadowColor = color;
+      context.shadowBlur = canvas.width * 0.023;
+      context.lineWidth = Math.max(2, canvas.width / 280);
+      context.stroke();
+    });
+  }
 
-  document.getElementById('demoBtn').addEventListener('click', async () => {
-    await ensureAudioStarted();
-    document.getElementById('startOverlay').hidden = true;
-    if (!isPlaying) playback(demoEvents, 4000, true);
+  const library = document.getElementById('demoLibrary');
+  const grid = document.getElementById('demoGrid');
+  demos.forEach(demo => {
+    const button = document.createElement('button');
+    button.className = 'demo-card';
+    const preview = document.createElement('canvas');
+    preview.width = 164;
+    preview.height = 116;
+    preview.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('strong');
+    title.textContent = demo.name;
+    const description = document.createElement('small');
+    description.textContent = demo.description;
+    const label = document.createElement('span');
+    label.append(title, description);
+    button.append(preview, label);
+    grid.append(button);
+    paintDemoPreview(preview, demo);
+    button.addEventListener('click', async () => {
+      library.close();
+      await ensureAudioStarted();
+      document.getElementById('startOverlay').hidden = true;
+      if (isRecording) return;
+      const { events, length } = demoPerformance(demo);
+      playback(events, length, demo);
+    });
   });
 
-  const cover = document.getElementById('coverArt').getContext('2d');
-  demoColors.forEach((color, i) => {
-    cover.beginPath();
-    for (let n = 0; n <= 240; n++) {
-      const { x, y } = demoPoint(i, n / 240);
-      cover.lineTo(x * 840, y * 340);
-    }
-    cover.strokeStyle = color;
-    cover.shadowColor = color;
-    cover.shadowBlur = 19;
-    cover.lineWidth = 3;
-    cover.stroke();
-  });
+  for (const id of ['demoBtn', 'stageDemos']) {
+    document.getElementById(id).addEventListener('click', () => library.showModal());
+  }
+  paintDemoPreview(document.getElementById('coverArt'), demos[0]);
 
   /* ===================================================================
      INIT
