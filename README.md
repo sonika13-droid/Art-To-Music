@@ -14,7 +14,7 @@ Open http://localhost:8000 and choose **Start drawing** or **Browse demos**. Aud
 
 ## Demos
 
-Open **Browse demos** on the welcome screen or **Demos** above the canvas. Each performance adds a new piece of artwork when it finishes, and you can undo it in one step.
+Open **Browse demos** on the welcome screen or **Demos** above the canvas. Demo soundtracks play independently of the drawing animation, so a dropped animation frame does not interrupt the music. Each performance adds a new piece of artwork when it finishes, and you can undo it in one step.
 
 - **Neon Orbit** pairs glowing loops with pentatonic synth chords.
 - **Tidal Signal** draws rolling ribbons over a slower minor-key beat.

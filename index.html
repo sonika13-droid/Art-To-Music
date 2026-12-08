@@ -642,14 +642,14 @@
   const replayCtx = replayCanvas.getContext('2d');
   const fctx = fxCanvas.getContext('2d');
 
-  let DPR = Math.max(1, window.devicePixelRatio || 1);
+  let DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
   let cw = 0, ch = 0; // CSS pixel size
 
   function resizeCanvases(rescaleStrokes){
     const rect = wrap.getBoundingClientRect();
     const oldW = cw, oldH = ch;
     cw = rect.width; ch = rect.height;
-    DPR = Math.max(1, window.devicePixelRatio || 1);
+    DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 
     [drawCanvas, replayCanvas, fxCanvas].forEach(c => {
       c.width = Math.round(cw * DPR);
@@ -833,7 +833,7 @@
      AUDIO ENGINE (Tone.js)
   =================================================================== */
   let masterVol, limiter, bassSynth, bassPanner, keysSynth, keysPanner,
-      leadSynth, leadChorus, leadPanner,
+      leadSynth, leadPanner,
       kickSynth, kickPanner, snareSynth, snarePanner, hihatSynth, hihatPanner;
 
   function buildAudioGraph(){
@@ -864,13 +864,12 @@
     keysSynth.volume.value = -16;
     keysSynth.maxPolyphony = 24;
 
-    // --- LEAD: smooth pluck/triangle with chorus ---
+    // --- LEAD: smooth triangle pluck ---
     leadPanner = new Tone.Panner(0).connect(limiter);
-    leadChorus = new Tone.Chorus({ frequency: 3.2, delayTime: 2.5, depth: 0.6, wet: 0.35 }).connect(leadPanner).start();
     leadSynth = new Tone.PolySynth(Tone.Synth, {
       oscillator: { type: 'triangle' },
       envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.2 }
-    }).connect(leadChorus);
+    }).connect(leadPanner);
     leadSynth.volume.value = -20;
     leadSynth.maxPolyphony = 8;
 
@@ -890,10 +889,11 @@
     snareSynth.volume.value = -12;
 
     hihatPanner = new Tone.Panner(0).connect(limiter);
-    hihatSynth = new Tone.MetalSynth({
+    hihatSynth = new Tone.NoiseSynth({
+      noise: { type: 'white' },
       envelope: { attack: 0.004, decay: 0.055, release: 0.035 }
     }).connect(hihatPanner);
-    hihatSynth.volume.value = -18;
+    hihatSynth.volume.value = -27;
   }
 
   function masterGain() {
@@ -1036,10 +1036,16 @@
     particles.push({ x, y, r: currentSize * 0.6 + 4, maxR: currentSize * 3 + 40, alpha: 0.9, color, w: 2.5 });
   }
   function spawnTrail(x, y, color){
+    if (trails.length >= 120) return;
     trails.push({ x, y, r: Math.max(1.5, currentSize * 0.25), alpha: 0.55, color });
   }
 
+  let hadEffects = false;
   function fxLoop(){
+    if (!hadEffects && !particles.length && !trails.length) {
+      requestAnimationFrame(fxLoop);
+      return;
+    }
     fctx.clearRect(0, 0, cw, ch);
 
     particles = particles.filter(p => p.alpha > 0.02);
@@ -1063,6 +1069,7 @@
       fctx.fill();
     });
 
+    hadEffects = particles.length > 0 || trails.length > 0;
     requestAnimationFrame(fxLoop);
   }
 
@@ -1215,7 +1222,7 @@
     context.restore();
   }
 
-  function moveStroke(x, y, t, id, voice, scale){
+  function moveStroke(x, y, t, id, sound = true){
     const ptr = activePointers[id];
     if (!ptr) return;
 
@@ -1247,8 +1254,8 @@
     const triggerDist = Math.sqrt(tdx*tdx + tdy*tdy);
     const dynamicThreshold = 20 + Math.min(15, ptr.speed * 3); // 20-35px range
 
-    if (ptr.currentStroke.tool === 'pen' && triggerDist >= dynamicThreshold) {
-      const triggered = triggerAudio(x, y, ptr.speed, false, voice || speedMapping[ptr.tier], scale);
+    if (sound && ptr.currentStroke.tool === 'pen' && triggerDist >= dynamicThreshold) {
+      const triggered = triggerAudio(x, y, ptr.speed, false, speedMapping[ptr.tier]);
       if (triggered) {
         ptr.lastTriggerPoint = { x, y };
       }
@@ -1262,14 +1269,14 @@
     ptr.lastMidPoint = newMid;
   }
 
-  function endStroke(t, id){
+  function endStroke(t, id, sound = true){
     const ptr = activePointers[id];
     if (!ptr) return;
 
     if (!ptr.movedSinceDown) {
       const stroke = ptr.currentStroke;
       drawDot(stroke, ptr.context);
-      if (stroke.tool === 'pen') triggerAudio(stroke.points[0].x, stroke.points[0].y, 5, true);
+      if (sound && stroke.tool === 'pen') triggerAudio(stroke.points[0].x, stroke.points[0].y, 5, true);
     }
 
     if (isRecording && !String(id).startsWith('replay:')) {
@@ -1346,6 +1353,7 @@
       start.dataset.silent = 'true';
       return;
     }
+    message.hidden = true;
     document.getElementById('startOverlay').hidden = true;
   });
 
@@ -1590,6 +1598,8 @@
   const progress = document.getElementById('playProgress');
   const loopToggle = document.getElementById('loopToggle');
   let playbackFrame = 0;
+  let demoPlayer;
+  let demoRequest = 0;
   let duration = 0;
   let savedRecording = [];
 
@@ -1644,8 +1654,18 @@
     }
   }
 
+  function releaseDemoPlayer() {
+    if (!demoPlayer) return;
+    const player = demoPlayer;
+    demoPlayer = null;
+    player.stop();
+    setTimeout(() => player.dispose(), 120);
+  }
+
   function stopPlayback() {
+    demoRequest++;
     cancelAnimationFrame(playbackFrame);
+    releaseDemoPlayer();
     isPlaying = false;
     recordBtn.disabled = false;
     playBtn.disabled = !savedRecording.length;
@@ -1656,8 +1676,12 @@
     setSessionStatus('Ready', false);
   }
 
-  function playback(events, length, demo) {
+  function playback(events, length, demo, player) {
     cancelAnimationFrame(playbackFrame);
+    releaseDemoPlayer();
+    demoPlayer = player;
+    const audioStartTime = player ? Tone.now() : 0;
+    if (player) player.start(audioStartTime);
     clearReplay();
     isPlaying = true;
     recordBtn.disabled = true;
@@ -1668,7 +1692,7 @@
     let cursor = 0;
     let start = performance.now();
     function frame(now) {
-      const elapsed = now - start;
+      const elapsed = player ? Math.max(0, (Tone.immediate() - audioStartTime) * 1000) : now - start;
       while (cursor < events.length && events[cursor].t <= elapsed) {
         const event = events[cursor++];
         const id = 'replay:' + event.pointerId;
@@ -1676,8 +1700,8 @@
         const t = start + event.t;
         switch (event.type) {
           case 'down': beginStroke(x, y, t, id, event.tool, event.color, event.size, event.brushStyle); break;
-          case 'move': moveStroke(x, y, t, id, event.voice, demo?.scale); break;
-          case 'up': endStroke(t, id); break;
+          case 'move': moveStroke(x, y, t, id, !player); break;
+          case 'up': endStroke(t, id, !player); break;
           case 'clear': clearReplay(); break;
         }
       }
@@ -1705,7 +1729,7 @@
   const tau = Math.PI * 2;
   const demos = [
     {
-      name: 'Neon Orbit', description: 'Glowing loops and layered synth chords', scale: 'pentatonic',
+      name: 'Neon Orbit', track: 'neon-orbit', description: 'Glowing loops and layered synth chords',
       colors: ['#ff8dbf', '#b99cff', '#9feaf2'], brush: 'glow', beat: 500,
       path: (i, u) => ({
         x: 0.5 + 0.32 * Math.sin(tau * 2 * u + i * 0.15),
@@ -1713,7 +1737,7 @@
       })
     },
     {
-      name: 'Tidal Signal', description: 'Slow bass and rolling aqua ribbons', scale: 'minor',
+      name: 'Tidal Signal', track: 'tidal-signal', description: 'Slow bass and rolling aqua ribbons',
       colors: ['#43f5cf', '#4b8fff', '#cfffee'], brush: 'ribbon', beat: 630,
       path: (i, u) => ({
         x: 0.12 + 0.76 * u,
@@ -1721,7 +1745,7 @@
       })
     },
     {
-      name: 'Solar Bloom', description: 'Bright petals and quick lead notes', scale: 'major',
+      name: 'Solar Bloom', track: 'solar-bloom', description: 'Bright petals and quick lead notes',
       colors: ['#ffad51', '#ff658f', '#fff2a0'], brush: 'sparkle', beat: 420,
       path: (i, u) => {
         const angle = tau * u + i * 0.27;
@@ -1730,7 +1754,7 @@
       }
     },
     {
-      name: 'Pixel Parade', description: 'Stepped melodies and syncopated drums', scale: 'pentatonic',
+      name: 'Pixel Parade', track: 'pixel-parade', description: 'Stepped melodies and syncopated drums',
       colors: ['#ff83d8', '#ddfa78', '#9c84ff'], brush: 'solid', beat: 380,
       path: (i, u) => ({
         x: 0.12 + 0.76 * u,
@@ -1742,12 +1766,11 @@
   function demoPerformance(demo) {
     const beats = 10;
     const length = demo.beat * beats;
-    const voices = ['bass', 'keys', 'lead'];
     const strokes = demo.colors.flatMap((color, i) => Array.from({ length: 121 }, (_, n) => ({
       ...demo.path(i, Math.min(1, n / 119)),
       t: demo.beat * (i * 0.8 + n / 120 * 7.7),
       type: n === 0 ? 'down' : n === 120 ? 'up' : 'move',
-      pointerId: i, tool: 'pen', color, size: 7, brushStyle: demo.brush, voice: voices[i]
+      pointerId: i, tool: 'pen', color, size: 7, brushStyle: demo.brush
     })));
     for (let beat = 0; beat < beats; beat++) {
       const hits = beat % 2 === 0 ? [[0, 0.89], [0.5, 0.13]] : [[0, 0.5], [0.75, 0.13]];
@@ -1797,20 +1820,30 @@
     grid.append(button);
     paintDemoPreview(preview, demo);
     button.addEventListener('click', async () => {
+      const request = ++demoRequest;
       const ready = ensureAudioStarted();
       library.close();
       const overlay = document.getElementById('startOverlay');
-      if (!await ready) {
-        const message = overlay.hidden ? recStatus : document.getElementById('audioStatus');
-        message.hidden = false;
-        message.textContent = 'Audio could not start. Choose a demo again to retry.';
-        return;
+      const message = overlay.hidden ? recStatus : document.getElementById('audioStatus');
+      message.hidden = false;
+      message.textContent = 'Loading ' + demo.name + '…';
+      let player;
+      try {
+        if (!await ready) throw new Error('Audio unavailable');
+        player = new Tone.Player({ fadeOut: 0.025 }).connect(limiter);
+        await player.load('demos/' + demo.track + '.wav');
+        if (request !== demoRequest || isRecording) {
+          player.dispose();
+          return;
+        }
+        const { events, length } = demoPerformance(demo);
+        playback(events, length, demo, player);
+        message.hidden = !overlay.hidden;
+        overlay.hidden = true;
+      } catch {
+        if (player) player.dispose();
+        if (request === demoRequest) message.textContent = 'Demo audio could not load. Choose a demo again to retry.';
       }
-      if (isRecording) return;
-      overlay.hidden = true;
-      if (isMuted) muteToggle.click();
-      const { events, length } = demoPerformance(demo);
-      playback(events, length, demo);
     });
   });
 
